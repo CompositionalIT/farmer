@@ -478,6 +478,7 @@ type StaticSite = {
     AppLocation: string
     ApiLocation: string option
     AppArtifactLocation: string option
+    Provider: string option
 } with
 
     interface IArmResource with
@@ -489,6 +490,7 @@ type StaticSite = {
                     repositoryUrl = this.Repository.ToString()
                     branch = this.Branch
                     repositoryToken = this.RepositoryToken.ArmExpression.Eval()
+                    provider = this.Provider |> Option.toObj
                     buildProperties = {|
                         appLocation = this.AppLocation
                         apiLocation = this.ApiLocation |> Option.toObj

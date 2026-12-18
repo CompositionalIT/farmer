@@ -22,6 +22,7 @@ The Static Web App builder is used to create [Static Web Apps](https://azure.mic
 | app_location | The path containing your application code (optional) |
 | branch | The branch that you which to use for the static web app (optional, defaults to 'master') |
 | app_settings | Accepts a list of tuple strings representing key/value pairs for the app setting of the static web app |
+| provider | Sets the source control provider e.g. `DevOps` to connect to an Azure DevOps repository instead of GitHub (optional) |
 
 #### Configuration Members
 | Name | Purpose |

@@ -15,6 +15,7 @@ type StaticWebAppConfig = {
     ApiLocation: string option
     AppArtifactLocation: string option
     AppSettings: Map<string, string>
+    Provider: string option
 } with
 
     interface IBuilder with
@@ -32,6 +33,7 @@ type StaticWebAppConfig = {
                     AppLocation = this.AppLocation
                     ApiLocation = this.ApiLocation
                     AppArtifactLocation = this.AppArtifactLocation
+                    Provider = this.Provider
                 }
 
                 if not this.AppSettings.IsEmpty then
@@ -54,6 +56,7 @@ type StaticWebAppBuilder() =
         ApiLocation = None
         AppArtifactLocation = None
         AppSettings = Map.empty
+        Provider = None
     }
 
     member _.Run(state: StaticWebAppConfig) = {
@@ -93,5 +96,10 @@ type StaticWebAppBuilder() =
         state with
             AppSettings = Map settings
     }
+
+    /// Sets the source control provider e.g. "DevOps" to use an Azure DevOps repository
+    /// instead of the default GitHub provider.
+    [<CustomOperation "provider">]
+    member _.Provider(state: StaticWebAppConfig, provider: string) = { state with Provider = Some provider }
 
 let staticWebApp = StaticWebAppBuilder()
