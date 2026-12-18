@@ -177,13 +177,25 @@ type AlertData = {
                 |> List.map (fun r -> $"[concat('hidden-link:', " + r.ArmExpression.Value + ")]", "Resource")
                 |> Map.ofList
 
-            let scopes = this.LinkedResources |> List.rev |> List.map (fun r -> r.Eval())
+            let actionGroupType = actionGroups.Type.ToLower()
+
+            // Action groups referenced via add_linked_resources are deployment-order dependencies
+            // only; Azure rejects them in scopes for SingleResourceMultipleMetricCriteria alerts
+            // ("Only single resource is allowed for criteria type SingleResourceMultipleMetricCriteria"),
+            // so keep them out of the scopes array while still emitting them in dependsOn.
+            let isActionGroup (r: ResourceId) = r.Type.Type.ToLower() = actionGroupType
+
+            let monitoredResources =
+                this.LinkedResources |> List.filter (fun r -> not (isActionGroup r))
+
+            let scopes = monitoredResources |> List.rev |> List.map (fun r -> r.Eval())
+            let dependsOn = this.LinkedResources |> List.map (fun r -> r.Eval())
 
             {|
                 metricAlert.Create(this.Name) with
                     tags = tags
                     location = "global"
-                    dependsOn = this.LinkedResources |> List.map (fun r -> r.Eval())
+                    dependsOn = dependsOn
                     properties = {|
                         description = this.Description
                         severity =

@@ -1,11 +1,10 @@
 Release Notes
 =============
 
-## Next
-* Static Web Apps: Add a `provider` keyword to the `staticWebApp` builder so Azure DevOps repositories can be used as the source control provider (closes #1050).
-
 ## 1.9.37
 * Storage Accounts: Add support for system-assigned and user-assigned managed identities via the `system_identity`, `add_identity` and `link_to_identity` keywords.
+* Static Web Apps: Add a `provider` keyword to the `staticWebApp` builder so Azure DevOps repositories can be used as the source control provider.
+* Alerts: Fix metric alerts producing an invalid ARM template when an action group is linked via `add_linked_resources` - action groups are now emitted only as deployment dependencies (`dependsOn`) and are no longer included in the alert's `properties.scopes`, which Azure rejects for `SingleResourceMultipleMetricCriteria` alerts.
 
 ## 1.9.36
 * Virtual Machines: Add independent typed `assessment_mode` support for Linux and Windows guest patch assessment.
