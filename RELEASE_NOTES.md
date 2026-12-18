@@ -1,10 +1,10 @@
 Release Notes
 =============
 
-## Next
+## 1.9.37
 * Storage Accounts: Add support for system-assigned and user-assigned managed identities via the `system_identity`, `add_identity` and `link_to_identity` keywords.
 
-## 1,9.36
+## 1.9.36
 * Virtual Machines: Add independent typed `assessment_mode` support for Linux and Windows guest patch assessment.
 
 ## 1.9.35
