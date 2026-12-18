@@ -222,4 +222,76 @@ let tests =
                 "MyCustomNamespace"
                 "Wrong target custom metric namespace"
         }
+
+        test "Alert with an action group linked resource keeps the action group out of the alert scopes" {
+            // Regression test for https://github.com/CompositionalIT/farmer/issues/1112
+            // Action groups linked via add_linked_resources are deployment-order dependencies only.
+            // Azure rejects them in the scopes array for SingleResourceMultipleMetricCriteria alerts
+            // with "Only single resource is allowed for criteria type SingleResourceMultipleMetricCriteria".
+            let ai = appInsights { name "ai" }
+
+            let ag = actionGroup {
+                name "myActionGroup"
+                short_name "my-ag"
+            }
+
+            let agId = (ag :> IBuilder).ResourceId
+            let aiId = (ai :> IBuilder).ResourceId
+
+            let metricAlert = alert {
+                name "myAlertWithActionGroup"
+                description "Alert if AI fails, notify via action group"
+                frequency (System.TimeSpan.FromMinutes(5.0) |> IsoDateTime.OfTimeSpan)
+                window (System.TimeSpan.FromMinutes(15.0) |> IsoDateTime.OfTimeSpan)
+                add_linked_resources [ aiId; agId ]
+                severity AlertSeverity.Warning
+                add_action ag.ActionGroupId
+
+                single_resource_multiple_metric_criteria [
+                    {
+                        MetricNamespace = aiId.Type
+                        MetricName = Insights.MetricsName "exceptions/server"
+                        Threshold = 0
+                        Comparison = MetricComparison.GreaterThan
+                        Aggregation = MetricAggregation.Count
+                    }
+                ]
+            }
+
+            let template = arm { add_resources [ ai; ag; metricAlert ] }
+            let jsn = template.Template |> Writer.toJson
+            let jobj = jsn |> Newtonsoft.Json.Linq.JObject.Parse
+
+            let alertToken = jobj.SelectToken("resources[?(@.name=='myAlertWithActionGroup')]")
+            Expect.isNotNull alertToken "alert resource not found"
+
+            let scopes =
+                alertToken.SelectToken("properties.scopes")
+                |> fun t -> t |> Seq.cast<Newtonsoft.Json.Linq.JToken> |> Seq.toList
+
+            Expect.equal scopes.Length 1 "Action group must not appear in the alert scopes array"
+
+            let scopesJson = scopes |> Seq.head |> (fun t -> t.ToString())
+
+            Expect.stringContains
+                scopesJson
+                "Microsoft.Insights/components"
+                "Alert scope should be the App Insights resource"
+
+            Expect.isFalse
+                (scopesJson.Contains("actionGroups"))
+                "Action group must not appear in the alert scopes array"
+
+            let dependsOn =
+                alertToken.SelectToken("dependsOn")
+                |> fun t -> t |> Seq.cast<Newtonsoft.Json.Linq.JToken> |> Seq.toList
+                |> Seq.map (fun t -> t.ToString())
+                |> Seq.toList
+
+            Expect.hasLength dependsOn 2 "Alert should depend on both the App Insights resource and the action group"
+
+            Expect.isTrue
+                (dependsOn |> List.exists (fun d -> d.Contains("actionGroups")))
+                "Action group should be a deployment dependency of the alert"
+        }
     ]
