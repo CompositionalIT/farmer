@@ -9,6 +9,7 @@ open Microsoft.Azure.Management.Storage
 open Microsoft.Azure.Management.Storage.Models
 open Microsoft.Rest
 open System
+open Newtonsoft.Json.Linq
 
 /// Client instance needed to get the serializer settings.
 let client =
@@ -78,6 +79,90 @@ let tests =
             Expect.equal resource.Kind "StorageV2" "Kind"
             Expect.equal resource.IsHnsEnabled (Nullable<bool>()) "Hierarchical namespace shouldn't be included"
             Expect.equal resource.MinimumTlsVersion null "Minimum TLS version shouldn't be included"
+        }
+        test "No identity is set by default" {
+            let account = storageAccount { name "mystorage123" }
+
+            let template = arm { add_resource account }
+            let json = template.Template |> Writer.toJson |> JObject.Parse
+            let resources = json.["resources"] :?> JArray
+
+            let storageAccountResource =
+                resources
+                |> Seq.cast<JToken>
+                |> Seq.find (fun r -> r.["type"].Value<string>() = "Microsoft.Storage/storageAccounts")
+
+            Expect.isNull (storageAccountResource.["identity"]) "Identity shouldn't be included"
+        }
+        test "Can use a system assigned identity" {
+            let account = storageAccount {
+                name "mystorage123"
+                system_identity
+            }
+
+            let template = arm { add_resource account }
+            let json = template.Template |> Writer.toJson |> JObject.Parse
+            let resources = json.["resources"] :?> JArray
+
+            let storageAccountResource =
+                resources
+                |> Seq.cast<JToken>
+                |> Seq.find (fun r -> r.["type"].Value<string>() = "Microsoft.Storage/storageAccounts")
+
+            let identity = storageAccountResource.["identity"]
+            Expect.equal (identity.["type"].Value<string>()) "SystemAssigned" "Incorrect identity type"
+        }
+        test "Can use a user assigned identity" {
+            let account = storageAccount {
+                name "mystorage123"
+                add_identity (createUserAssignedIdentity "mystorageidentity")
+            }
+
+            let template = arm { add_resource account }
+            let json = template.Template |> Writer.toJson |> JObject.Parse
+            let resources = json.["resources"] :?> JArray
+
+            let storageAccountResource =
+                resources
+                |> Seq.cast<JToken>
+                |> Seq.find (fun r -> r.["type"].Value<string>() = "Microsoft.Storage/storageAccounts")
+
+            let identity = storageAccountResource.["identity"]
+            Expect.equal (identity.["type"].Value<string>()) "UserAssigned" "Incorrect identity type"
+            let identities = identity.["userAssignedIdentities"] :?> JObject
+
+            let expectedKey =
+                $"[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', 'mystorageidentity')]"
+
+            Expect.hasLength (identities.Properties() |> Seq.toList) 1 "Should have one user assigned identity"
+
+            Expect.contains
+                (identities.Properties() |> Seq.map (fun p -> p.Name) |> Seq.toList)
+                expectedKey
+                "Identity key should reference the user assigned identity"
+        }
+        test "Can use a linked user assigned identity" {
+            let account = storageAccount {
+                name "mystorage123"
+
+                link_to_identity (
+                    UserAssignedIdentity.createUserAssignedIdentity "mystorageidentity"
+                    |> fun (identity: Farmer.Builders.UserAssignedIdentity.UserAssignedIdentityConfig) ->
+                        identity.ResourceId
+                )
+            }
+
+            let template = arm { add_resource account }
+            let json = template.Template |> Writer.toJson |> JObject.Parse
+            let resources = json.["resources"] :?> JArray
+
+            let storageAccountResource =
+                resources
+                |> Seq.cast<JToken>
+                |> Seq.find (fun r -> r.["type"].Value<string>() = "Microsoft.Storage/storageAccounts")
+
+            let identity = storageAccountResource.["identity"]
+            Expect.equal (identity.["type"].Value<string>()) "UserAssigned" "Incorrect identity type"
         }
         test "Can create a storage account in an extended location" {
             let resource =

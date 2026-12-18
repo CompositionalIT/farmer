@@ -2,6 +2,7 @@
 module Farmer.Arm.Storage
 
 open Farmer
+open Farmer.Identity
 open Farmer.Storage
 
 let storageAccounts =
@@ -114,6 +115,7 @@ type StorageAccount = {
     DisableBlobPublicAccess: FeatureFlag option
     DisableSharedKeyAccess: FeatureFlag option
     DefaultToOAuthAuthentication: FeatureFlag option
+    Identity: Identity.ManagedIdentity
     Tags: Map<string, string>
 } with
 
@@ -122,6 +124,11 @@ type StorageAccount = {
 
         member this.JsonModel = {|
             storageAccounts.Create(this.Name.ResourceName, this.Location, this.Dependencies, this.Tags) with
+                identity =
+                    if this.Identity = Identity.ManagedIdentity.Empty then
+                        Unchecked.defaultof<_>
+                    else
+                        this.Identity.ToArmJson
                 extendedLocation =
                     match this.ExtendedLocation with
                     | Some name -> box {| name = name; ``type`` = "EdgeZone" |}

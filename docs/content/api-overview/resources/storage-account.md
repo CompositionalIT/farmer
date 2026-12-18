@@ -56,6 +56,9 @@ The Storage Account builder creates storage accounts and their associated contai
 | default_to_oauth_authentication | Defaults to OAuth (AAD) authentication for requests to blobs, queues and containers in the Azure portal |
 | use_azure_dns_zone | Change the DNS Endpoint type from `Standard` to `AzureDnsZone` |
 | extended_location | Sets the edge zone name for the storage account's extended location |
+| system_identity | Enables a system-assigned managed identity for the storage account |
+| add_identity | Adds a user-assigned managed identity to the storage account |
+| link_to_identity | Links an existing user-assigned managed identity to the storage account |
 
 #### Configuration Members
 
