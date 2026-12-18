@@ -381,6 +381,7 @@ type FunctionsConfig = {
                 EnableHierarchicalNamespace = None
                 MinTlsVersion = None
                 SupportsHttpsTrafficOnly = None
+                Identity = Identity.ManagedIdentity.Empty
                 Tags = this.Tags
                 DnsZoneType = None
                 DisablePublicNetworkAccess = None

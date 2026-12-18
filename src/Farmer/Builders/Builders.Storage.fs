@@ -2,6 +2,7 @@
 module Farmer.Builders.Storage
 
 open Farmer
+open Farmer.Identity
 open Farmer.Builders
 open Farmer.Storage
 open Farmer.Arm.RoleAssignment
@@ -102,6 +103,8 @@ type StorageAccountConfig = {
     DisableSharedKeyAccess: FeatureFlag option
     /// Default to Azure Active Directory authorization in the Azure portal
     DefaultToOAuthAuthentication: FeatureFlag option
+    /// The managed identity for the storage account.
+    Identity: Identity.ManagedIdentity
 } with
 
     /// Gets the ARM expression for the primary account key of this storage account.
@@ -146,6 +149,7 @@ type StorageAccountConfig = {
                             |> Seq.map Arm.Network.virtualNetworks.resourceId
                         | None -> Seq.empty
                     )
+                    |> Seq.append this.Identity.Dependencies
                     |> Seq.toList
                 NetworkAcls = this.NetworkAcls
                 StaticWebsite = this.StaticWebsite
@@ -156,6 +160,7 @@ type StorageAccountConfig = {
                 DisableBlobPublicAccess = this.DisableBlobPublicAccess
                 DisableSharedKeyAccess = this.DisableSharedKeyAccess
                 DefaultToOAuthAuthentication = this.DefaultToOAuthAuthentication
+                Identity = this.Identity
                 Tags = this.Tags
             }
             for name, access in this.Containers do
@@ -270,6 +275,7 @@ type StorageAccountBuilder() =
         DisableBlobPublicAccess = None
         DisableSharedKeyAccess = None
         DefaultToOAuthAuthentication = None
+        Identity = Identity.ManagedIdentity.Empty
     }
 
     member _.Run state =
@@ -795,6 +801,12 @@ type StorageAccountBuilder() =
         member _.Add state tags = {
             state with
                 Tags = state.Tags |> Map.merge tags
+        }
+
+    interface IIdentity<StorageAccountConfig> with
+        member _.Add state updater = {
+            state with
+                Identity = updater state.Identity
         }
 
 /// Allow adding storage accounts directly to CDNs
