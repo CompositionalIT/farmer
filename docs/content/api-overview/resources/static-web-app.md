@@ -23,6 +23,7 @@ The Static Web App builder is used to create [Static Web Apps](https://azure.mic
 | branch | The branch that you which to use for the static web app (optional, defaults to 'master') |
 | app_settings | Accepts a list of tuple strings representing key/value pairs for the app setting of the static web app |
 | provider | Sets the source control provider e.g. `DevOps` to connect to an Azure DevOps repository instead of GitHub (optional) |
+| sku | Sets the SKU of the static web app e.g. `Farmer.StaticWebApp.Sku.Standard` (optional, defaults to `Farmer.StaticWebApp.Sku.Free`) |
 
 #### Configuration Members
 | Name | Purpose |

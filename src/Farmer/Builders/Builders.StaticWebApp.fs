@@ -16,6 +16,7 @@ type StaticWebAppConfig = {
     AppArtifactLocation: string option
     AppSettings: Map<string, string>
     Provider: string option
+    Sku: Farmer.StaticWebApp.Sku
 } with
 
     interface IBuilder with
@@ -34,6 +35,7 @@ type StaticWebAppConfig = {
                     ApiLocation = this.ApiLocation
                     AppArtifactLocation = this.AppArtifactLocation
                     Provider = this.Provider
+                    Sku = this.Sku
                 }
 
                 if not this.AppSettings.IsEmpty then
@@ -57,6 +59,7 @@ type StaticWebAppBuilder() =
         AppArtifactLocation = None
         AppSettings = Map.empty
         Provider = None
+        Sku = Farmer.StaticWebApp.Sku.Default
     }
 
     member _.Run(state: StaticWebAppConfig) = {
@@ -101,5 +104,9 @@ type StaticWebAppBuilder() =
     /// instead of the default GitHub provider.
     [<CustomOperation "provider">]
     member _.Provider(state: StaticWebAppConfig, provider: string) = { state with Provider = Some provider }
+
+    /// Sets the SKU (and tier) of the static web app e.g. Farmer.StaticWebApp.Sku.Standard.
+    [<CustomOperation "sku">]
+    member _.Sku(state: StaticWebAppConfig, sku: Farmer.StaticWebApp.Sku) = { state with Sku = sku }
 
 let staticWebApp = StaticWebAppBuilder()

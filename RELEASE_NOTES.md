@@ -4,6 +4,7 @@ Release Notes
 ## 1.9.37
 * Storage Accounts: Add support for system-assigned and user-assigned managed identities via the `system_identity`, `add_identity` and `link_to_identity` keywords.
 * Static Web Apps: Add a `provider` keyword to the `staticWebApp` builder so Azure DevOps repositories can be used as the source control provider.
+* Static Web Apps: Add a `sku` keyword to the `staticWebApp` builder so the SKU and tier of the static web app can be set (e.g. `Farmer.StaticWebApp.Sku.Standard`), rather than always being Free.
 * Alerts: Fix metric alerts producing an invalid ARM template when an action group is linked via `add_linked_resources` - action groups are now emitted only as deployment dependencies (`dependsOn`) and are no longer included in the alert's `properties.scopes`, which Azure rejects for `SingleResourceMultipleMetricCriteria` alerts.
 
 ## 1.9.36

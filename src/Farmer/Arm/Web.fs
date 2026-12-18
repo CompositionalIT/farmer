@@ -479,6 +479,7 @@ type StaticSite = {
     ApiLocation: string option
     AppArtifactLocation: string option
     Provider: string option
+    Sku: Farmer.StaticWebApp.Sku
 } with
 
     interface IArmResource with
@@ -497,7 +498,10 @@ type StaticSite = {
                         appArtifactLocation = this.AppArtifactLocation |> Option.toObj
                     |}
                 |}
-                sku = {| Tier = "Free"; Name = "Free" |}
+                sku = {|
+                    Name = this.Sku.Tier
+                    Tier = this.Sku.Tier
+                |}
         |}
 
     interface IParameters with

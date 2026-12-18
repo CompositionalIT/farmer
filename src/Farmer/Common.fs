@@ -1903,6 +1903,19 @@ module WebApp =
             match this with
             | WebAppName name -> name
 
+module StaticWebApp =
+    /// The SKU of a Static Web App. See https://learn.microsoft.com/en-us/azure/static-web-apps/billing for the available tiers.
+    type Sku =
+        | Free
+        | Standard
+
+        static member Default = Free
+
+        member this.Tier =
+            match this with
+            | Free -> "Free"
+            | Standard -> "Standard"
+
 module CognitiveServices =
     /// Type of SKU. See https://docs.microsoft.com/en-us/rest/api/cognitiveservices/accountmanagement/resourceskus/list
     type Sku =
